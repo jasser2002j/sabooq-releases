@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>محمصة نجد — طلب ذكي · سبوق</title>
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .app-shell { max-width: 480px; width: 100%; margin: 0 auto; flex: 1; display: flex; flex-direction: column; position: relative; }
+    /* Hub */
+    .hub-screen {
+      flex: 1; padding: 24px 18px 32px; color: #f3f0e8;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+    }
+    .hub-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .hub-logo {
+      width: 84px; height: 84px; border-radius: 24px; background: #0e7c61; color: #fff;
+      display: grid; place-items: center; font-size: 38px; margin-top: 10px;
+      box-shadow: 0 0 0 14px rgba(14, 124, 97, 0.14), 0 0 0 28px rgba(14, 124, 97, 0.06);
+    }
+    .hub-card {
+      width: 100%; padding: 15px 16px; border-radius: 16px; border: 1px solid #1d352b;
+      background: rgba(14, 31, 24, 0.85); color: #fff; text-align: start; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: 0.15s;
+    }
+    .hub-card:hover { border-color: #1bc48b; background: rgba(14, 124, 97, 0.22); }
+    .hub-card-icon {
+      width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.07);
+      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+    }
+    .hub-card.primary .hub-card-icon { background: #0e7c61; }
+    /* Menu */
+    .menu-header {
+      position: sticky; top: 0; z-index: 20; background: var(--bg);
+      padding: 12px 14px 10px; border-bottom: 1px solid var(--border);
+    }
+    .cat-pills { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; }
+    .cat-pill {
+      padding: 6px 14px; border-radius: 999px; background: var(--muted); color: var(--fg);
+      border: 0; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .cat-pill.active { background: var(--primary); color: #fff; }
+    .menu-list { padding: 14px; display: flex; flex-direction: column; gap: 12px; padding-bottom: 92px; }
+    .prod-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--border);
+    }
+    .prod-card.soldout { opacity: 0.55; }
+    .prod-thumb {
+      width: 68px; height: 68px; border-radius: 14px; background: var(--primary-soft);
+      display: grid; place-items: center; font-size: 28px; flex-shrink: 0;
+    }
+    .add-circle {
+      width: 34px; height: 34px; border-radius: 999px; background: var(--primary); color: #fff;
+      border: 0; font-size: 20px; font-weight: 700; cursor: pointer; display: grid; place-items: center;
+    }
+    .cart-bar {
+      position: sticky; bottom: 12px; margin: 0 14px 12px; padding: 12px 16px;
+      background: var(--primary); color: #fff; border-radius: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(14, 124, 97, 0.35);
+    }
+    .opt-chip {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); cursor: pointer; font-size: 13px; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .opt-chip.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    /* Receipt */
+    .order-num-big { font-size: 56px; font-weight: 900; color: var(--primary); line-height: 1; }
+    .steps-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0; }
+    .step-box {
+      padding: 8px 4px; border-radius: 10px; background: var(--muted); color: var(--muted-fg);
+      font-size: 11px; font-weight: 700; text-align: center;
+    }
+    .step-box.done { background: var(--primary); color: #fff; }
+    .step-box.active { background: #f59e0b; color: #1c1102; }
+    .stars { display: flex; justify-content: center; gap: 8px; font-size: 36px; margin: 12px 0; }
+    .star-btn { background: none; border: 0; font-size: 36px; cursor: pointer; opacity: 0.3; transition: 0.15s; }
+    .star-btn.lit { opacity: 1; transform: scale(1.1); }
+    .stamps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+    .stamp-dot {
+      aspect-ratio: 1; border-radius: 14px; border: 2px dashed var(--border);
+      display: grid; place-items: center; font-size: 22px; color: var(--muted-fg);
+    }
+    .stamp-dot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="demo-banner" id="topBanner">
+    <span>⚠️ نسخة تجريبية · Demo only</span>
+    <div class="demo-banner-actions">
+      <a class="btn btn-sm btn-outline" href="./index.html">العرض المزدوج</a>
+      <button class="btn btn-sm btn-warning" id="resetBtn">Reset</button>
+    </div>
+  </div>
+  <div class="app-shell" id="app"></div>
+
+  <script src="./assets/store.js"></script>
+  <script>
+    const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
+    if (isEmbed) document.getElementById('topBanner').style.display = 'none';
+
+    let view = 'hub'; // hub | menu | cart | mockpay | receipt | review | loyalty
+    let activeCat = 'all';
+    let searchQ = '';
+    let cart = [];
+    let selectedProd = null;
+    let draftOrder = null;
+    let activeOrderId = null;
+    let lastReceiptStatus = null;
+    let reviewRating = 0;
+    let loyaltyPhone = '+966501234567';
+
+    const T = {
+      ar: {
+        nfc: 'تم التعرف على بطاقة NFC', branch: 'فرع العليا', lane: '🚗 طلب من السيارة · مسار السيارات ١',
+        pick: 'اختر ما تريد الوصول إليه', orderNow: 'اطلب الآن', orderSub: 'تصفح المنيو واطلب بدون انتظار',
+        rate: 'قيّم تجربتك', rateSub: 'رأيك يصل للإدارة مباشرة', loyalty: 'حسابي ونقاطي', loyaltySub: 'اجمع الأختام واحصل على مشروب مجاني',
+        search: 'ابحث عن مشروبك...', all: 'الكل', soldOut: 'نفد', paused: '⏸️ استقبال الطلبات متوقف مؤقتاً من المطبخ',
+        viewCart: 'عرض السلة', checkout: 'إتمام الدفع', payTitle: 'بوابة الدفع التجريبية (Mock)',
+        applePay: ' الدفع بـ Apple Pay', mada: '💳 الدفع ببطاقة مدى', decline: '❌ محاكاة رفض البطاقة',
+        orderType: 'نوع الطلب', driveThru: 'من السيارة', dineIn: 'طاولة', takeaway: 'سفري',
+        carLabel: 'وصف السيارة', phoneLabel: 'رقم الجوال (للولاء واسترجاع الطلب)', notesLabel: 'ملاحظات الطلب',
+        receiptTitle: 'إيصالك الحي', statusPaid: 'تم الدفع', statusPrep: 'قيد التحضير', statusReady: 'جاهز', statusDone: 'مكتمل',
+        statusCancelled: 'تم إلغاء الطلب واسترداد المبلغ', rateOrder: 'قيّم طلبك الآن', backHub: 'العودة للرئيسية',
+        stampsTitle: 'بطاقة الولاء', stampsSub: 'كل طلب مكتمل يضيف ختماً تلقائياً', lookup: 'عرض الأختام',
+        googleThanks: 'شكراً لتقييمك الرائع! ⭐ في النسخة الحقيقية يتم تحويلك مباشرة لتقييم Google Maps.',
+        privateThanks: 'شكراً لملاحظتك! وصلت مباشرة لصندوق المدير في لوحة التحكم.', sendReview: 'إرسال التقييم'
+      },
+      en: {
+        nfc: 'NFC card detected', branch: 'Olaya Branch', lane: '🚗 Drive-thru · Lane 1',
+        pick: 'Choose what you need', orderNow: 'Order Now', orderSub: 'Browse menu and order without waiting',
+        rate: 'Rate your visit', rateSub: 'Your feedback goes straight to management', loyalty: 'My Rewards', loyaltySub: 'Collect stamps for a free drink',
+        search: 'Search drinks & bakery...', all: 'All', soldOut: 'Sold out', paused: '⏸️ Incoming orders are temporarily paused by kitchen',
+        viewCart: 'View Cart', checkout: 'Proceed to Pay', payTitle: 'Mock Payment Gateway',
+        applePay: ' Pay with Apple Pay', mada: '💳 Pay with mada', decline: '❌ Simulate Declined Card',
+        orderType: 'Order type', driveThru: 'Drive-thru', dineIn: 'Dine-in', takeaway: 'Takeaway',
+        carLabel: 'Car description', phoneLabel: 'Phone number (loyalty & recovery)', notesLabel: 'Order notes',
+        receiptTitle: 'Live Receipt', statusPaid: 'Paid', statusPrep: 'Preparing', statusReady: 'Ready', statusDone: 'Completed',
+        statusCancelled: 'Order cancelled & refunded', rateOrder: 'Rate your order', backHub: 'Back to Hub',
+        stampsTitle: 'Loyalty Card', stampsSub: 'Every completed order adds a stamp automatically', lookup: 'Check Stamps',
+        googleThanks: 'Thanks for the great rating! ⭐ In production this opens Google Maps review.',
+        privateThanks: 'Thank you! Your private feedback was sent straight to the Dashboard inbox.', sendReview: 'Submit Feedback'
+      }
+    };
+
+    function t(k) { return T[SabooqDemo.getState().lang === 'en' ? 'en' : 'ar'][k]; }
+
+    function render() {
+      const s = SabooqDemo.getState();
+      const en = s.lang === 'en';
+      document.documentElement.lang = en ? 'en' : 'ar';
+      document.documentElement.dir = en ? 'ltr' : 'rtl';
+      const app = document.getElementById('app');
+
+      if (view === 'hub') {
+        app.innerHTML = `
+          <div class="hub-screen sabooq-glow">
+            <div class="hub-top">
+              <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.06);color:#fff;border-color:#264438" id="langBtn">${en ? 'العربية' : 'English'}</button>
+              <span class="badge badge-primary">Sabooq · سبوق</span>
+            </div>
+            <div class="hub-logo">☕</div>
+            <div style="color:#1bc48b;font-size:13px;font-weight:700">((•)) ${t('nfc')}</div>
+            <h1 style="margin:0;font-size:26px">${en ? s.tenant.nameEn : s.tenant.nameAr}</h1>
+            <div style="color:#a4bab0;font-size:14px">${t('branch')}</div>
+            <div style="background:rgba(255,255,255,0.08);padding:6px 14px;border-radius:999px;font-size:12px">${t('lane')}</div>
+            <div style="color:#8ea69c;font-size:12px;margin-top:8px">${t('pick')}</div>
+            <button class="hub-card primary" onclick="go('menu')">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="hub-card-icon">☕</div>
+                <div><div style="font-weight:800;font-size:15px">${t('orderNow')}</div><div style="font-size:12px;color:#9eb5ab">${t('orderSub')}</div></div>
+              </div><span>${en ? '›' : '‹'}</span>
+            </button>
+            <button class="hub-card" onclick="go('review')">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="hub-card-icon">⭐</div>
+                <div><div style="font-weight:800;font-size:15px">${t('rate')}</div><div style="font-size:12px;color:#9eb5ab">${t('rateSub')}</div></div>
+              </div><span>${en ? '›' : '‹'}</span>
+            </button>
+            <button class="hub-card" onclick="go('loyalty')">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="hub-card-icon">🎁</div>
+                <div><div style="font-weight:800;font-size:15px">${t('loyalty')}</div><div style="font-size:12px;color:#9eb5ab">${t('loyaltySub')}</div></div>
+              </div><span>${en ? '›' : '‹'}</span>
+            </button>
+          </div>`;
+        document.getElementById('langBtn').onclick = () => SabooqDemo.setLang(en ? 'ar' : 'en');
+        return;
+      }
+
+      if (view === 'menu') {
+        const filtered = s.products.filter((p) => {
+          const catOk = activeCat === 'all' || p.cat === activeCat;
+          const q = searchQ.trim().toLowerCase();
+          const qOk = !q || p.nameAr.toLowerCase().includes(q) || p.nameEn.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+        const cartCount = cart.reduce((a, b) => a + b.qty, 0);
+        const cartTotal = cart.reduce((a, b) => a + b.unitPrice * b.qty, 0);
+
+        app.innerHTML = `
+          <div class="menu-header">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn btn-sm btn-ghost" onclick="go('hub')">${en ? '←' : '→'}</button>
+                <div style="width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center">☕</div>
+                <div>
+                  <div style="font-weight:800;font-size:14px">${en ? s.tenant.nameEn : s.tenant.nameAr}</div>
+                  <div style="font-size:11px;color:var(--muted-fg)">${t('lane')}</div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline" id="langBtn">${en ? 'العربية' : 'English'}</button>
+            </div>
+            <input class="input" id="searchInput" placeholder="${t('search')}" value="${searchQ}" />
+            <div class="cat-pills">
+              <button class="cat-pill ${activeCat === 'all' ? 'active' : ''}" onclick="setCat('all')">${t('all')}</button>
+              ${s.categories.map((c) => `<button class="cat-pill ${activeCat === c.id ? 'active' : ''}" onclick="setCat('${c.id}')">${en ? c.nameEn : c.nameAr}</button>`).join('')}
+            </div>
+            ${s.ordersPaused ? `<div class="badge badge-warning" style="width:100%;justify-content:center;margin-top:8px;padding:7px">${t('paused')}</div>` : ''}
+          </div>
+          <div class="menu-list">
+            ${filtered.map((p) => `
+              <div class="prod-card ${p.soldOut ? 'soldout' : ''}">
+                <div style="flex:1">
+                  <div style="font-weight:800;font-size:15px">${en ? p.nameEn : p.nameAr} ${p.soldOut ? `<span class="badge badge-danger">${t('soldOut')}</span>` : ''}</div>
+                  <div style="font-size:12px;color:var(--muted-fg);margin:3px 0 8px">${en ? p.descEn : p.descAr}</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between">
+                    <span class="tabular" style="font-weight:800;color:var(--primary)">${SabooqDemo.formatSAR(p.price, s.lang)}</span>
+                    <button class="add-circle" ${p.soldOut || s.ordersPaused ? 'disabled' : ''} onclick="openOptions('${p.id}')">+</button>
+                  </div>
+                </div>
+                <div class="prod-thumb">${p.cat === 'bakery' ? '🥐' : p.cat === 'cold' ? '🧋' : '☕'}</div>
+              </div>
+            `).join('')}
+          </div>
+          ${cartCount > 0 ? `<div class="cart-bar" onclick="go('cart')"><span>🛒 ${t('viewCart')} (${cartCount})</span><span class="tabular">${SabooqDemo.formatSAR(cartTotal, s.lang)}</span></div>` : ''}
+        `;
+        document.getElementById('langBtn').onclick = () => SabooqDemo.setLang(en ? 'ar' : 'en');
+        const si = document.getElementById('searchInput');
+        si.oninput = (e) => { searchQ = e.target.value; render(); };
+        if (selectedProd) renderOptionsModal(s, selectedProd);
+        return;
+      }
+
+      if (view === 'cart') {
+        const total = cart.reduce((a, b) => a + b.unitPrice * b.qty, 0);
+        app.innerHTML = `
+          <div class="menu-header" style="display:flex;align-items:center;justify-content:space-between">
+            <button class="btn btn-sm btn-ghost" onclick="go('menu')">${en ? '← Menu' : '→ المنيو'}</button>
+            <strong>${t('viewCart')}</strong>
+            <span></span>
+          </div>
+          <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+            ${cart.map((it, idx) => `
+              <div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <div style="font-weight:800">${it.qty}× ${en ? it.nameEn : it.nameAr}</div>
+                  <div style="font-size:12px;color:var(--muted-fg)">${en ? it.modsEn : it.modsAr}</div>
+                  ${it.note ? `<div style="font-size:11px;color:#b45309">📝 ${it.note}</div>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="tabular" style="font-weight:700">${SabooqDemo.formatSAR(it.unitPrice * it.qty, s.lang)}</span>
+                  <button class="btn btn-sm btn-danger" onclick="removeCart(${idx})">✕</button>
+                </div>
+              </div>
+            `).join('')}
+            <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+              <label style="font-size:12px;font-weight:700">${t('orderType')}</label>
+              <select class="select" id="oType">
+                <option value="DRIVE_THRU">${t('driveThru')}</option>
+                <option value="DINE_IN">${t('dineIn')}</option>
+                <option value="TAKEAWAY">${t('takeaway')}</option>
+              </select>
+              <label style="font-size:12px;font-weight:700">${t('carLabel')}</label>
+              <input class="input" id="oCar" value="كامري أبيض" />
+              <label style="font-size:12px;font-weight:700">${t('phoneLabel')}</label>
+              <input class="input" id="oPhone" value="+966501234567" />
+              <label style="font-size:12px;font-weight:700">${t('notesLabel')}</label>
+              <input class="input" id="oNotes" placeholder="${en ? 'Optional...' : 'اختياري...'}" />
+            </div>
+            <button class="btn btn-primary" style="padding:14px;font-size:15px" id="toPayBtn" ${s.ordersPaused ? 'disabled' : ''}>
+              ${t('checkout')} · ${SabooqDemo.formatSAR(total, s.lang)}
+            </button>
+          </div>`;
+        document.getElementById('toPayBtn').onclick = () => {
+          draftOrder = {
+            items: [...cart],
+            orderType: document.getElementById('oType').value,
+            carDetails: document.getElementById('oCar').value.trim(),
+            tableNumber: document.getElementById('oType').value === 'DINE_IN' ? '3' : null,
+            phone: document.getElementById('oPhone').value.trim(),
+            notes: document.getElementById('oNotes').value.trim()
+          };
+          go('mockpay');
+        };
+        return;
+      }
+
+      if (view === 'mockpay') {
+        const total = (draftOrder?.items || []).reduce((a, b) => a + b.unitPrice * b.qty, 0);
+        app.innerHTML = `
+          <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+            <button class="btn btn-sm btn-ghost" style="align-self:flex-start" onclick="go('cart')">${en ? '← Back' : '→ رجوع'}</button>
+            <div class="card" style="padding:20px;text-align:center">
+              <div class="badge badge-warning" style="margin-bottom:8px">Mock Gateway</div>
+              <h2 style="margin:6px 0">${t('payTitle')}</h2>
+              <div class="tabular" style="font-size:32px;font-weight:900;color:var(--primary);margin:12px 0">${SabooqDemo.formatSAR(total, s.lang)}</div>
+              <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+                <button class="btn" style="background:#000;color:#fff;padding:13px;font-size:15px" onclick="completeMockPay('applepay')">${t('applePay')}</button>
+                <button class="btn btn-primary" style="padding:13px;font-size:15px" onclick="completeMockPay('mada')">${t('mada')}</button>
+                <button class="btn btn-danger" style="padding:11px" onclick="declineMockPay()">${t('decline')}</button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (view === 'receipt') {
+        const order = s.orders.find((o) => o.id === activeOrderId);
+        if (!order) { go('hub'); return; }
+        if (lastReceiptStatus && lastReceiptStatus !== order.status && order.status === 'READY') {
+          SabooqDemo.playChime();
+          SabooqDemo.showToast(en ? `Order #${order.seq} is READY!` : `طلبك #${order.seq} جاهز للاستلام!`);
+        }
+        lastReceiptStatus = order.status;
+        const stage = { PAID: 1, IN_PREPARATION: 2, READY: 3, COMPLETED: 4, CANCELLED: 0 }[order.status] || 1;
+        app.innerHTML = `
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+            <div class="card" style="padding:20px;text-align:center">
+              <div class="badge badge-primary">${t('receiptTitle')} · LIVE</div>
+              <div class="order-num-big tabular" style="margin-top:10px">#${order.seq}</div>
+              ${order.status === 'CANCELLED'
+                ? `<div class="badge badge-danger" style="margin:12px 0;padding:8px 14px">${t('statusCancelled')}</div>`
+                : `<div class="steps-row">
+                    <div class="step-box ${stage >= 1 ? (stage === 1 ? 'active' : 'done') : ''}">${t('statusPaid')}</div>
+                    <div class="step-box ${stage >= 2 ? (stage === 2 ? 'active' : 'done') : ''}">${t('statusPrep')}</div>
+                    <div class="step-box ${stage >= 3 ? (stage === 3 ? 'active' : 'done') : ''}">${t('statusReady')}</div>
+                    <div class="step-box ${stage >= 4 ? 'done' : ''}">${t('statusDone')}</div>
+                  </div>`}
+              <div style="text-align:start;border-top:1px dashed var(--border);padding-top:12px;font-size:13px">
+                ${order.items.map((it) => `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${it.qty}× ${en ? it.nameEn : it.nameAr}</span><span class="tabular">${SabooqDemo.formatSAR(it.unitPrice * it.qty, s.lang)}</span></div>`).join('')}
+                <div style="display:flex;justify-content:space-between;color:var(--muted-fg);margin-top:8px"><span>VAT (15%)</span><span class="tabular">${SabooqDemo.formatSAR(order.vat, s.lang)}</span></div>
+                <div style="display:flex;justify-content:space-between;font-weight:900;font-size:15px;margin-top:6px"><span>${en ? 'Total' : 'الإجمالي'}</span><span class="tabular">${SabooqDemo.formatSAR(order.total, s.lang)}</span></div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="go('review')">⭐ ${t('rateOrder')}</button>
+            <button class="btn btn-outline" onclick="go('loyalty')">🎁 ${t('loyalty')}</button>
+            <button class="btn btn-ghost" onclick="go('hub')">${t('backHub')}</button>
+          </div>`;
+        return;
+      }
+
+      if (view === 'review') {
+        app.innerHTML = `
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+            <button class="btn btn-sm btn-ghost" style="align-self:flex-start" onclick="go('hub')">${en ? '← Back' : '→ رجوع'}</button>
+            <div class="card" style="padding:20px;text-align:center">
+              <h2 style="margin:0 0 6px">${t('rate')}</h2>
+              <div class="stars">
+                ${[1,2,3,4,5].map((n) => `<button class="star-btn ${reviewRating >= n ? 'lit' : ''}" onclick="setRating(${n})">★</button>`).join('')}
+              </div>
+              ${reviewRating >= 4 ? `<div class="badge badge-primary" style="padding:10px;white-space:normal">${t('googleThanks')}</div>` : ''}
+              ${reviewRating > 0 && reviewRating < 4 ? `
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;text-align:start">
+                  <textarea class="textarea" id="revComment" rows="3" placeholder="${en ? 'Tell the manager what went wrong...' : 'أخبر المدير بما حدث لخدمتك بشكل أفضل...'}"></textarea>
+                  <button class="btn btn-primary" onclick="submitPrivateReview()">${t('sendReview')}</button>
+                </div>` : ''}
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (view === 'loyalty') {
+        const cust = s.customers.find((c) => c.phone === loyaltyPhone) || { stamps: 0, points: 0, visits: 0, rewardsRedeemed: 0 };
+        const req = s.tenant.stampsRequired;
+        app.innerHTML = `
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+            <button class="btn btn-sm btn-ghost" style="align-self:flex-start" onclick="go('hub')">${en ? '← Back' : '→ رجوع'}</button>
+            <div class="card" style="padding:20px">
+              <h2 style="margin:0 0 4px">🎁 ${t('stampsTitle')}</h2>
+              <div style="font-size:12px;color:var(--muted-fg);margin-bottom:12px">${t('stampsSub')}</div>
+              <div style="display:flex;gap:8px;margin-bottom:14px">
+                <input class="input" id="loyPhone" value="${loyaltyPhone}" />
+                <button class="btn btn-primary" onclick="lookupLoyalty()">${t('lookup')}</button>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700">
+                <span>${en ? 'Stamps' : 'الأختام'}: ${cust.stamps} / ${req}</span>
+                <span>${en ? 'Points' : 'النقاط'}: ${cust.points}</span>
+              </div>
+              <div class="stamps-grid">
+                ${Array.from({ length: req }).map((_, i) => `<div class="stamp-dot ${i < cust.stamps ? 'filled' : ''}">${i < cust.stamps ? '☕' : i + 1}</div>`).join('')}
+              </div>
+              <div style="font-size:12px;color:var(--muted-fg);text-align:center">${en ? `Visits: ${cust.visits} · Free rewards redeemed: ${cust.rewardsRedeemed}` : `الزيارات: ${cust.visits} · المكافآت المستبدلة: ${cust.rewardsRedeemed}`}</div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function renderOptionsModal(s, prod) {
+      const en = s.lang === 'en';
+      const chosen = {};
+      (prod.mods || []).forEach((mKey) => {
+        const m = SabooqDemo.MODS[mKey];
+        if (!m) return;
+        const def = m.options.find((o) => o.def);
+        chosen[mKey] = def ? [def.id] : [];
+      });
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      function draw() {
+        let extra = 0;
+        Object.entries(chosen).forEach(([k, ids]) => {
+          ids.forEach((id) => {
+            const opt = SabooqDemo.MODS[k]?.options.find((o) => o.id === id);
+            if (opt) extra += opt.delta;
+          });
+        });
+        const unit = prod.price + extra;
+        wrap.innerHTML = `
+          <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <h3 style="margin:0">${en ? prod.nameEn : prod.nameAr}</h3>
+              <button class="btn btn-sm btn-ghost" id="closeMod">✕</button>
+            </div>
+            ${(prod.mods || []).map((mKey) => {
+              const m = SabooqDemo.MODS[mKey];
+              if (!m) return '';
+              return `<div style="margin-bottom:12px">
+                <div style="font-size:12px;font-weight:700;margin-bottom:6px">${en ? m.nameEn : m.nameAr}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                  ${m.options.map((o) => {
+                    const sel = (chosen[mKey] || []).includes(o.id);
+                    return `<button class="opt-chip ${sel ? 'selected' : ''}" data-m="${mKey}" data-o="${o.id}">
+                      <span>${en ? o.nameEn : o.nameAr}</span>
+                      ${o.delta ? `<span class="tabular">+${o.delta}</span>` : ''}
+                    </button>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+            <input class="input" id="itemNote" placeholder="${en ? 'Item note (e.g. extra hot)...' : 'ملاحظة على الصنف (مثل: حار جداً)...'}" style="margin-bottom:12px" />
+            <button class="btn btn-primary" style="width:100%;padding:12px" id="confirmAdd">${en ? 'Add to cart' : 'إضافة للسلة'} · ${SabooqDemo.formatSAR(unit, s.lang)}</button>
+          </div>`;
+        wrap.querySelector('#closeMod').onclick = () => { selectedProd = null; wrap.remove(); };
+        wrap.querySelectorAll('.opt-chip').forEach((btn) => {
+          btn.onclick = () => {
+            const mk = btn.dataset.m, oid = btn.dataset.o, m = SabooqDemo.MODS[mk];
+            if (m.max === 1) chosen[mk] = [oid];
+            else {
+              const cur = chosen[mk] || [];
+              chosen[mk] = cur.includes(oid) ? cur.filter((x) => x !== oid) : [...cur, oid];
+            }
+            draw();
+          };
+        });
+        wrap.querySelector('#confirmAdd').onclick = () => {
+          const modsAr = [], modsEn = [];
+          Object.entries(chosen).forEach(([k, ids]) => {
+            ids.forEach((id) => {
+              const o = SabooqDemo.MODS[k]?.options.find((x) => x.id === id);
+              if (o) { modsAr.push(o.nameAr); modsEn.push(o.nameEn); }
+            });
+          });
+          cart.push({
+            productId: prod.id, nameAr: prod.nameAr, nameEn: prod.nameEn, qty: 1, unitPrice: unit,
+            modsAr: modsAr.join(' · '), modsEn: modsEn.join(' · '), note: wrap.querySelector('#itemNote').value.trim()
+          });
+          selectedProd = null;
+          wrap.remove();
+          render();
+        };
+      }
+      draw();
+      document.body.appendChild(wrap);
+    }
+
+    window.go = (v) => { view = v; render(); };
+    window.setCat = (c) => { activeCat = c; render(); };
+    window.openOptions = (id) => { selectedProd = SabooqDemo.getState().products.find((p) => p.id === id); render(); };
+    window.removeCart = (idx) => { cart.splice(idx, 1); if (!cart.length) view = 'menu'; render(); };
+    window.completeMockPay = (method) => {
+      const order = SabooqDemo.createOrder({ ...draftOrder, method });
+      cart = []; draftOrder = null; activeOrderId = order.id; lastReceiptStatus = order.status;
+      SabooqDemo.showToast(SabooqDemo.getState().lang === 'en' ? `Paid! Order #${order.seq}` : `تم الدفع! طلب رقم #${order.seq}`);
+      go('receipt');
+    };
+    window.declineMockPay = () => {
+      SabooqDemo.showToast(SabooqDemo.getState().lang === 'en' ? 'Card declined (simulated). Try again.' : 'تم رفض البطاقة (محاكاة). جرّب مرة أخرى.');
+    };
+    window.setRating = (n) => {
+      reviewRating = n;
+      if (n >= 4) {
+        const order = SabooqDemo.getState().orders.find((o) => o.id === activeOrderId);
+        SabooqDemo.addReview({ orderSeq: order?.seq, rating: n, comment: '' });
+      }
+      render();
+    };
+    window.submitPrivateReview = () => {
+      const comment = document.getElementById('revComment')?.value.trim() || 'ملاحظة تجريبية';
+      const order = SabooqDemo.getState().orders.find((o) => o.id === activeOrderId);
+      SabooqDemo.addReview({ orderSeq: order?.seq, rating: reviewRating, comment, phone: order?.phone || '+966501234567' });
+      SabooqDemo.showToast(t('privateThanks'));
+      reviewRating = 0;
+      go('hub');
+    };
+    window.lookupLoyalty = () => { loyaltyPhone = document.getElementById('loyPhone').value.trim(); render(); };
+
+    document.getElementById('resetBtn').onclick = () => { SabooqDemo.reset(); cart = []; activeOrderId = null; view = 'hub'; render(); };
+    SabooqDemo.subscribe(() => render());
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>سبوق · Sabooq — الموقع التعريفي</title>
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <style>
+    .mkt-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 20;
+    }
+    .hero {
+      padding: 64px 20px; text-align: center; color: #f3f0e8;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 36px 20px; }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <span>⚠️ نسخة تجريبية فقط — لا تُدخل بيانات حقيقية · Demo only — do not enter real data</span>
+    <div class="demo-banner-actions">
+      <a class="btn btn-sm btn-outline" href="./index.html">العرض المزدوج</a>
+      <button class="btn btn-sm btn-outline" id="langBtn">English</button>
+    </div>
+  </div>
+
+  <header class="mkt-nav">
+    <div style="display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px">
+      <span style="width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center">☕</span>
+      <span>سبوق · Sabooq</span>
+    </div>
+    <nav style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-sm btn-ghost" href="#features">المميزات</a>
+      <a class="btn btn-sm btn-ghost" href="#pricing">الأسعار</a>
+      <a class="btn btn-sm btn-ghost" href="#quote">طلب عرض سعر</a>
+      <a class="btn btn-sm btn-ghost" href="#legal">الخصوصية والشروط</a>
+      <a class="btn btn-sm btn-primary" href="./index.html">جرّب الديمو الحي</a>
+    </nav>
+  </header>
+
+  <section class="hero sabooq-glow">
+    <div style="max-width:720px;margin:0 auto">
+      <span class="badge badge-primary" style="margin-bottom:14px">NFC · QR · KDS · Loyalty</span>
+      <h1 style="font-size:38px;margin:0 0 14px">لمسة واحدة… كل شيء</h1>
+      <p style="color:#a9bfb5;font-size:16px;line-height:1.7;margin:0 0 24px">
+        منصة متكاملة للطلب الذكي والدفع الفوري عبر Apple Pay ومدى وتوجيه التقييمات وبطاقات الولاء للمقاهي والدرايف ثرو والمطاعم — بدون تحميل أي تطبيق.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <a class="btn btn-primary" style="padding:12px 22px;font-size:15px" href="./index.html">جرّب العرض التفاعلي المباشر</a>
+        <a class="btn btn-outline" style="background:rgba(255,255,255,0.06);color:#fff;border-color:#264438;padding:12px 22px" href="#quote">اطلب عرض سعر</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="features">
+    <h2 style="margin:0">المميزات الرئيسية</h2>
+    <div class="feat-grid">
+      <div class="card" style="padding:18px"><h3>📱 طلب بلا تطبيق</h3><p style="color:var(--muted-fg);font-size:13px">لمسة NFC أو مسح QR تفتح القائمة الفورية مع خيارات التخصيص والدفع السريع.</p></div>
+      <div class="card" style="padding:18px"><h3>🖥️ شاشة مطبخ حية (KDS)</h3><p style="color:var(--muted-fg);font-size:13px">وصول فوري للطلبات مع عدادات وقت وتنبيهات صوتية وطباعة حرارية.</p></div>
+      <div class="card" style="padding:18px"><h3>⭐ توجيه تقييمات ذكي</h3><p style="color:var(--muted-fg);font-size:13px">العملاء السعداء إلى Google Maps، والملاحظات السلبية مباشرة لصندوق المدير.</p></div>
+      <div class="card" style="padding:18px"><h3>🎁 ولاء برقم الجوال</h3><p style="color:var(--muted-fg);font-size:13px">أختام ونقاط تلقائية مع كل طلب مكتمل بدون حاجة لتطبيق إضافي.</p></div>
+    </div>
+  </section>
+
+  <section class="container" id="pricing">
+    <div class="card" style="padding:28px;text-align:center">
+      <span class="badge badge-primary">الباقات والأسعار</span>
+      <h2 style="margin:10px 0 6px">تسعير مخصص · Custom Pricing</h2>
+      <p style="color:var(--muted-fg);max-width:560px;margin:0 auto 18px;font-size:14px">
+        يتم تحديد الباقة حسب عدد الفروع ونقاط الطلب والطباعة الحرارية. تواصل معنا للحصول على عرض سعر مخصص لنشاطك.
+      </p>
+      <a class="btn btn-primary" href="#quote">اطلب عرض سعر مخصص</a>
+    </div>
+  </section>
+
+  <section class="container" id="quote">
+    <div class="card" style="padding:24px;max-width:600px;margin:0 auto">
+      <h2 style="margin:0 0 6px">طلب عرض سعر / تواصل معنا</h2>
+      <p style="font-size:12px;color:var(--muted-fg);margin:0 0 14px">نموذج تجريبي فقط — لا يرسل أي بيانات خارج المتصفح.</p>
+      <form id="quoteForm" style="display:flex;flex-direction:column;gap:10px">
+        <input class="input" required placeholder="اسم النشاط التجاري (مثال: مقهى تجريبي)" />
+        <input class="input" required placeholder="الاسم" />
+        <input class="input" type="number" min="1" value="1" placeholder="عدد الفروع" />
+        <textarea class="textarea" rows="3" placeholder="ملاحظاتك..."></textarea>
+        <button class="btn btn-primary" type="submit">إرسال الطلب (تجريبي)</button>
+      </form>
+    </div>
+  </section>
+
+  <footer class="container" id="legal" style="border-top:1px solid var(--border);color:var(--muted-fg);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <span>© Sabooq · سبوق — صفحة عرض تجريبية ساكنة</span>
+    <span>الخصوصية والشروط: جميع البيانات في هذا العرض وهمية ومخزّنة محلياً في متصفحك فقط.</span>
+  </footer>
+
+  <script src="./assets/store.js"></script>
+  <script>
+    document.getElementById('quoteForm').onsubmit = (e) => {
+      e.preventDefault();
+      SabooqDemo.showToast('تم استلام طلبك التجريبي محلياً (لم يتم إرسال أي بيانات خارجياً).');
+      e.target.reset();
+    };
+    document.getElementById('langBtn').onclick = () => {
+      const s = SabooqDemo.getState();
+      SabooqDemo.setLang(s.lang === 'en' ? 'ar' : 'en');
+      document.documentElement.dir = SabooqDemo.getState().lang === 'en' ? 'ltr' : 'rtl';
+    };
+  </script>
+</body>
+</html>

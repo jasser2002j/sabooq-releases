@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>لوحة تحكم التاجر — محمصة نجد · سبوق</title>
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .layout { flex: 1; display: grid; grid-template-columns: 240px 1fr; }
+    .sidebar {
+      background: #06110d; color: #e2ebe6; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .side-brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 16px; border-bottom: 1px solid #1d352b; margin-bottom: 8px; }
+    .side-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; color: #a7beb4;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-align: start;
+    }
+    .side-btn:hover, .side-btn.active { background: #0e7c61; color: #fff; }
+    .main { padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kpi { padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .kpi-val { font-size: 24px; font-weight: 900; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    .chart-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 180px; padding-top: 16px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-fill { width: 100%; max-width: 44px; border-radius: 10px 10px 4px 4px; background: rgba(14, 124, 97, 0.25); transition: 0.3s; }
+    .bar-col.today .bar-fill { background: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: start; }
+    th { color: var(--muted-fg); font-weight: 700; font-size: 12px; }
+    .qr-box { width: 72px; height: 72px; background: #fff; padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; }
+      .side-brand { display: none; }
+      .side-btn { width: auto; white-space: nowrap; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <span>⚠️ نسخة تجريبية فقط — لا تُدخل بيانات حقيقية · Demo only — do not enter real data</span>
+    <div class="demo-banner-actions">
+      <a class="btn btn-sm btn-outline" href="./index.html">العرض المزدوج</a>
+      <a class="btn btn-sm btn-outline" href="./kds.html" target="_blank">شاشة المطبخ ↗</a>
+      <button class="btn btn-sm btn-outline" id="langBtn">English</button>
+      <button class="btn btn-sm btn-warning" id="resetBtn">Reset Demo</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+  </div>
+
+  <script src="./assets/store.js"></script>
+  <script>
+    let tab = 'overview'; // overview | orders | menu | branches | reviews | customers | settings
+
+    function fakeQrSvg(seed) {
+      let cells = '';
+      let h = 0;
+      for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+      for (let y = 0; y < 7; y++) {
+        for (let x = 0; x < 7; x++) {
+          const corner = (x < 2 && y < 2) || (x > 4 && y < 2) || (x < 2 && y > 4);
+          h = (h * 1664525 + 1013904223) >>> 0;
+          if (corner || (h & 1)) cells += `<rect x="${x * 10}" y="${y * 10}" width="9" height="9" fill="#06110d"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 70 70" class="qr-box">${cells}</svg>`;
+    }
+
+    function render() {
+      const s = SabooqDemo.getState();
+      const en = s.lang === 'en';
+      document.documentElement.lang = en ? 'en' : 'ar';
+      document.documentElement.dir = en ? 'ltr' : 'rtl';
+      document.getElementById('langBtn').textContent = en ? 'العربية' : 'English';
+
+      const newReviews = s.reviews.filter((r) => !r.isPublic && r.status === 'NEW').length;
+      const navItems = [
+        { id: 'overview', icon: '📊', ar: 'نظرة عامة', en: 'Overview' },
+        { id: 'orders', icon: '🧾', ar: 'الطلبات', en: 'Orders' },
+        { id: 'menu', icon: '☕', ar: 'المنيو', en: 'Menu Builder' },
+        { id: 'branches', icon: '🏪', ar: 'الفروع وبطاقات NFC', en: 'Branches & NFC' },
+        { id: 'reviews', icon: '⭐', ar: 'التقييمات', en: 'Reviews', badge: newReviews },
+        { id: 'customers', icon: '🎁', ar: 'العملاء والولاء', en: 'Customers & Loyalty' },
+        { id: 'settings', icon: '⚙️', ar: 'الإعدادات', en: 'Settings' }
+      ];
+
+      document.getElementById('sidebar').innerHTML = `
+        <div class="side-brand">
+          <div style="width:36px;height:36px;border-radius:10px;background:#0e7c61;display:grid;place-items:center;font-size:18px">☕</div>
+          <div>
+            <div style="font-weight:800;font-size:14px">${en ? s.tenant.nameEn : s.tenant.nameAr}</div>
+            <div style="font-size:11px;color:#8ea69c">Sabooq · سبوق</div>
+          </div>
+        </div>
+        ${navItems.map((n) => `
+          <button class="side-btn ${tab === n.id ? 'active' : ''}" onclick="setTab('${n.id}')">
+            <span>${n.icon} ${en ? n.en : n.ar}</span>
+            ${n.badge ? `<span class="badge" style="background:#dc2626;color:#fff">${n.badge}</span>` : ''}
+          </button>`).join('')}
+      `;
+
+      const main = document.getElementById('main');
+
+      if (tab === 'overview') {
+        const todaySales = s.weeklySales[s.weeklySales.length - 1].total;
+        const ordersCount = s.orders.length;
+        const avgTicket = ordersCount ? todaySales / Math.max(ordersCount, 1) : 0;
+        const maxBar = Math.max(...s.weeklySales.map((d) => d.total), 1);
+        const dtCount = s.orders.filter((o) => o.orderType === 'DRIVE_THRU').length;
+        const diCount = s.orders.filter((o) => o.orderType === 'DINE_IN').length;
+        const taCount = s.orders.filter((o) => o.orderType === 'TAKEAWAY').length;
+
+        main.innerHTML = `
+          <div>
+            <h1 style="margin:0;font-size:24px">${en ? 'Overview' : 'نظرة عامة'}</h1>
+            <div style="color:var(--muted-fg);font-size:13px">${en ? 'Live performance today' : 'أداء اليوم لحظة بلحظة'}</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="card kpi"><div><div style="font-size:12px;color:var(--muted-fg)">${en ? 'Today Sales' : 'مبيعات اليوم'}</div><div class="kpi-val tabular">${SabooqDemo.formatSAR(todaySales, s.lang)}</div></div><span>💵</span></div>
+            <div class="card kpi"><div><div style="font-size:12px;color:var(--muted-fg)">${en ? 'Live & Recent Orders' : 'طلبات اليوم'}</div><div class="kpi-val tabular">${ordersCount}</div></div><span>🧾</span></div>
+            <div class="card kpi"><div><div style="font-size:12px;color:var(--muted-fg)">${en ? 'Avg Ticket' : 'متوسط الفاتورة'}</div><div class="kpi-val tabular">${SabooqDemo.formatSAR(avgTicket, s.lang)}</div></div><span>📈</span></div>
+            <div class="card kpi"><div><div style="font-size:12px;color:var(--muted-fg)">${en ? 'Avg Prep Time' : 'متوسط وقت التحضير'}</div><div class="kpi-val tabular">${en ? '5m 15s' : '5 د 15 ث'}</div></div><span>⏱️</span></div>
+          </div>
+          <div class="grid-2">
+            <div class="card" style="padding:18px">
+              <strong>${en ? 'Last 7 Days Sales' : 'مبيعات آخر ٧ أيام'}</strong>
+              <div class="chart-bars">
+                ${s.weeklySales.map((d, i) => `
+                  <div class="bar-col ${i === s.weeklySales.length - 1 ? 'today' : ''}">
+                    <div style="font-size:11px;color:var(--muted-fg)" class="tabular">${Math.round(d.total)}</div>
+                    <div class="bar-fill" style="height:${Math.max(12, Math.round((d.total / maxBar) * 130))}px"></div>
+                    <div style="font-size:11px;font-weight:700">${en ? d.dayEn : d.dayAr}</div>
+                  </div>`).join('')}
+              </div>
+            </div>
+            <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+              <strong>${en ? 'Order Types Today' : 'أنواع الطلبات اليوم'}</strong>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px"><span>🚗 ${en ? 'Drive-thru' : 'طلب من السيارة'}</span><strong class="tabular">${dtCount}</strong></div><div style="height:8px;background:var(--muted);border-radius:99px;margin-top:4px"><div style="height:100%;width:${Math.min(100, dtCount * 20)}%;background:var(--primary);border-radius:99px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px"><span>🍽️ ${en ? 'Dine-in' : 'محلي'}</span><strong class="tabular">${diCount}</strong></div><div style="height:8px;background:var(--muted);border-radius:99px;margin-top:4px"><div style="height:100%;width:${Math.min(100, diCount * 20)}%;background:#0ea5e9;border-radius:99px"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12px"><span>🛍️ ${en ? 'Takeaway' : 'سفري'}</span><strong class="tabular">${taCount}</strong></div><div style="height:8px;background:var(--muted);border-radius:99px;margin-top:4px"><div style="height:100%;width:${Math.min(100, taCount * 20)}%;background:#f59e0b;border-radius:99px"></div></div></div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12px">
+                <strong>🎁 ${en ? 'Loyalty' : 'برنامج الولاء'}:</strong> ${s.customers.length} ${en ? 'customers' : 'عملاء'} · ${newReviews} ${en ? 'new private reviews' : 'ملاحظات جديدة'}
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (tab === 'orders') {
+        main.innerHTML = `
+          <h1 style="margin:0;font-size:22px">${en ? 'Orders' : 'الطلبات'}</h1>
+          <div class="card" style="overflow-x:auto">
+            <table>
+              <thead><tr><th>#</th><th>${en ? 'Type' : 'النوع'}</th><th>${en ? 'Items' : 'الأصناف'}</th><th>${en ? 'Total' : 'الإجمالي'}</th><th>${en ? 'Status' : 'الحالة'}</th><th>${en ? 'Action' : 'إجراء'}</th></tr></thead>
+              <tbody>
+                ${s.orders.map((o) => `
+                  <tr>
+                    <td class="tabular"><strong>#${o.seq}</strong></td>
+                    <td>${o.orderType}</td>
+                    <td>${o.items.map((i) => `${i.qty}× ${en ? i.nameEn : i.nameAr}`).join('، ')}</td>
+                    <td class="tabular">${SabooqDemo.formatSAR(o.total, s.lang)}</td>
+                    <td><span class="badge ${o.status === 'CANCELLED' ? 'badge-danger' : o.status === 'READY' || o.status === 'COMPLETED' ? 'badge-primary' : 'badge-warning'}">${o.status}</span></td>
+                    <td>${['PAID','IN_PREPARATION','READY'].includes(o.status) ? `<button class="btn btn-sm btn-danger" onclick="SabooqDemo.updateOrderStatus('${o.id}','CANCELLED')">${en ? 'Cancel' : 'إلغاء'}</button>` : '—'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (tab === 'menu') {
+        main.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <h1 style="margin:0;font-size:22px">${en ? 'Menu Builder' : 'باني القائمة'}</h1>
+            <button class="btn btn-primary" onclick="openAddProduct()">+ ${en ? 'Add Product' : 'إضافة منتج'}</button>
+          </div>
+          <div class="card" style="overflow-x:auto">
+            <table>
+              <thead><tr><th>${en ? 'Product' : 'المنتج'}</th><th>${en ? 'Category' : 'التصنيف'}</th><th>${en ? 'Price' : 'السعر'}</th><th>${en ? 'Availability' : 'التوفر'}</th></tr></thead>
+              <tbody>
+                ${s.products.map((p) => `
+                  <tr>
+                    <td><strong>${en ? p.nameEn : p.nameAr}</strong></td>
+                    <td>${p.cat}</td>
+                    <td class="tabular">${SabooqDemo.formatSAR(p.price, s.lang)}</td>
+                    <td><button class="btn btn-sm ${p.soldOut ? 'btn-danger' : 'btn-outline'}" onclick="SabooqDemo.toggleSoldOut('${p.id}')">${p.soldOut ? (en ? 'Sold Out' : 'نفد') : (en ? 'Available' : 'متاح')}</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (tab === 'branches') {
+        main.innerHTML = `
+          <h1 style="margin:0;font-size:22px">${en ? 'Branches & NFC / QR Cards' : 'الفروع وبطاقات NFC ورموز QR'}</h1>
+          ${s.branches.map((b) => `
+            <div class="card" style="padding:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+                <div><strong>${en ? b.nameEn : b.nameAr}</strong> <span class="badge badge-muted">${b.id}</span><div style="font-size:12px;color:var(--muted-fg)">${en ? b.addressEn : b.addressAr}</div></div>
+                <span class="badge badge-primary">KDS PIN: ${b.kdsPin}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+                ${b.cards.map((c) => `
+                  <div style="border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px">
+                    ${fakeQrSvg(c.code)}
+                    <div>
+                      <div style="font-weight:800;font-size:13px">${en ? c.labelEn : c.labelAr}</div>
+                      <div style="font-size:11px;color:var(--muted-fg)">/q/${c.code}</div>
+                      <div class="badge badge-muted" style="margin-top:4px">${c.taps} taps</div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`).join('')}`;
+        return;
+      }
+
+      if (tab === 'reviews') {
+        main.innerHTML = `
+          <h1 style="margin:0;font-size:22px">${en ? 'Reviews Inbox' : 'صندوق التقييمات'}</h1>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${s.reviews.map((r) => `
+              <div class="card" style="padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <div>
+                  <div style="font-weight:800">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} · ${r.isPublic ? 'Google Maps' : (en ? 'Private Feedback' : 'ملاحظة خاصة للإدارة')} ${r.orderSeq ? `(#${r.orderSeq})` : ''}</div>
+                  <div style="font-size:13px;margin:4px 0">${r.comment || '—'}</div>
+                  <div style="font-size:11px;color:var(--muted-fg)">${r.phone || ''}</div>
+                </div>
+                <select class="select" style="width:150px" onchange="SabooqDemo.updateReviewStatus('${r.id}', this.value)">
+                  <option value="NEW" ${r.status === 'NEW' ? 'selected' : ''}>NEW</option>
+                  <option value="IN_PROGRESS" ${r.status === 'IN_PROGRESS' ? 'selected' : ''}>IN_PROGRESS</option>
+                  <option value="RESOLVED" ${r.status === 'RESOLVED' ? 'selected' : ''}>RESOLVED</option>
+                </select>
+              </div>`).join('')}
+          </div>`;
+        return;
+      }
+
+      if (tab === 'customers') {
+        main.innerHTML = `
+          <h1 style="margin:0;font-size:22px">${en ? 'Customers & Loyalty' : 'العملاء والولاء'}</h1>
+          <div class="card" style="overflow-x:auto">
+            <table>
+              <thead><tr><th>${en ? 'Phone' : 'الجوال'}</th><th>${en ? 'Visits' : 'الزيارات'}</th><th>${en ? 'Stamps' : 'الأختام'}</th><th>${en ? 'Points' : 'النقاط'}</th><th>${en ? 'Total Spent' : 'إجمالي الإنفاق'}</th></tr></thead>
+              <tbody>
+                ${s.customers.map((c) => `
+                  <tr>
+                    <td class="tabular"><strong>${c.phone}</strong></td>
+                    <td class="tabular">${c.visits}</td>
+                    <td class="tabular">${c.stamps} / ${s.tenant.stampsRequired}</td>
+                    <td class="tabular">${c.points}</td>
+                    <td class="tabular">${SabooqDemo.formatSAR(c.spent, s.lang)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (tab === 'settings') {
+        main.innerHTML = `
+          <h1 style="margin:0;font-size:22px">${en ? 'Settings (Demo Values)' : 'الإعدادات (قيم تجريبية)'}</h1>
+          <div class="card" style="padding:18px;max-width:560px;display:flex;flex-direction:column;gap:12px">
+            <label style="font-size:12px;font-weight:700">${en ? 'Brand Name (Arabic)' : 'اسم العلامة (عربي)'}</label>
+            <input class="input" id="setAr" value="${s.tenant.nameAr}" />
+            <label style="font-size:12px;font-weight:700">${en ? 'Brand Name (English)' : 'اسم العلامة (إنجليزي)'}</label>
+            <input class="input" id="setEn" value="${s.tenant.nameEn}" />
+            <label style="font-size:12px;font-weight:700">${en ? 'VAT Number (Fake)' : 'الرقم الضريبي (وهمي)'}</label>
+            <input class="input" id="setVat" value="${s.tenant.vatNumber}" />
+            <label style="font-size:12px;font-weight:700">${en ? 'Stamps for Free Reward' : 'عدد الأختام للمكافأة'}</label>
+            <input class="input" id="setStamps" type="number" value="${s.tenant.stampsRequired}" />
+            <div class="badge badge-warning">${en ? 'Payment gateway keys & user invitations are disabled in static demo mode.' : 'مفاتيح بوابات الدفع ودعوات المستخدمين معطّلة في النسخة التجريبية.'}</div>
+            <button class="btn btn-primary" onclick="saveSettings()">${en ? 'Save Changes' : 'حفظ التغييرات'}</button>
+          </div>`;
+      }
+    }
+
+    window.setTab = (t) => { tab = t; render(); };
+    window.saveSettings = () => {
+      SabooqDemo.updateSettings({
+        nameAr: document.getElementById('setAr').value.trim() || 'محمصة نجد',
+        nameEn: document.getElementById('setEn').value.trim() || 'Najd Roastery',
+        vatNumber: document.getElementById('setVat').value.trim(),
+        stampsRequired: Math.max(3, Number(document.getElementById('setStamps').value) || 8)
+      });
+      SabooqDemo.showToast('تم حفظ الإعدادات التجريبية');
+    };
+    window.openAddProduct = () => {
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      wrap.innerHTML = `
+        <div class="modal-box" style="display:flex;flex-direction:column;gap:10px">
+          <h3 style="margin:0">+ إضافة منتج جديد</h3>
+          <input class="input" id="npAr" placeholder="الاسم بالعربي (مثل: سبانش لاتيه)" />
+          <input class="input" id="npEn" placeholder="English name (e.g. Spanish Latte)" />
+          <input class="input" id="npPrice" type="number" value="22" placeholder="السعر" />
+          <select class="select" id="npCat"><option value="coffee">القهوة</option><option value="cold">المشروبات الباردة</option><option value="bakery">المخبوزات</option></select>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn btn-outline" id="npCancel">إلغاء</button>
+            <button class="btn btn-primary" id="npSave">إضافة</button>
+          </div>
+        </div>`;
+      wrap.querySelector('#npCancel').onclick = () => wrap.remove();
+      wrap.querySelector('#npSave').onclick = () => {
+        const nameAr = wrap.querySelector('#npAr').value.trim();
+        if (!nameAr) return;
+        SabooqDemo.addProduct({ nameAr, nameEn: wrap.querySelector('#npEn').value.trim(), price: wrap.querySelector('#npPrice').value, cat: wrap.querySelector('#npCat').value });
+        wrap.remove();
+        SabooqDemo.showToast('تمت إضافة المنتج للقائمة الحية!');
+      };
+      document.body.appendChild(wrap);
+    };
+
+    document.getElementById('langBtn').onclick = () => {
+      const s = SabooqDemo.getState();
+      SabooqDemo.setLang(s.lang === 'en' ? 'ar' : 'en');
+    };
+    document.getElementById('resetBtn').onclick = () => SabooqDemo.reset();
+    SabooqDemo.subscribe(render);
+    render();
+  </script>
+</body>
+</html>

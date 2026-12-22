@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>شاشة المطبخ (KDS) — سبوق</title>
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .kds-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); background: #081510;
+    }
+    .kds-cols {
+      flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 14px;
+    }
+    .kds-col {
+      background: #0a1813; border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; gap: 12px; min-height: 460px;
+    }
+    .col-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .ticket {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .ticket.st-paid { border-top: 4px solid #0ea5e9; }
+    .ticket.st-prep { border-top: 4px solid #f59e0b; }
+    .ticket.st-ready { border-top: 4px solid #1bc48b; }
+    .ticket-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .ticket-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .ticket-num { font-size: 26px; font-weight: 900; line-height: 1; }
+    .timer-pill { padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; background: #142a22; color: #c4d7ce; }
+    .timer-pill.late { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    .timer-pill.critical { background: rgba(220, 38, 38, 0.25); color: #f87171; }
+    .qty-badge {
+      display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px;
+      background: #f3f0e8; color: #06110d; font-weight: 900; font-size: 12px; flex-shrink: 0;
+    }
+    .ticket-actions { display: flex; gap: 6px; padding: 0 12px 12px; }
+    .thermal-paper {
+      background: #fff; color: #111; font-family: monospace; padding: 18px; border-radius: 10px;
+      max-width: 300px; margin: 0 auto; font-size: 13px; line-height: 1.5;
+    }
+    @media (max-width: 900px) { .kds-cols { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="dark-theme">
+  <div class="demo-banner" id="topBanner">
+    <span>⚠️ نسخة تجريبية · Demo only</span>
+    <div class="demo-banner-actions">
+      <a class="btn btn-sm btn-outline" href="./index.html">العرض المزدوج</a>
+      <button class="btn btn-sm btn-warning" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <header class="kds-bar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:34px;height:34px;border-radius:10px;background:#0e7c61;color:#fff;display:grid;place-items:center">☕</div>
+      <div>
+        <div style="font-weight:800;font-size:14px" id="kdsBrand">محمصة نجد</div>
+        <div style="font-size:11px;color:var(--muted-fg)" id="kdsBranch">فرع العليا</div>
+      </div>
+      <span class="badge badge-primary">● <span id="liveLbl">مباشر</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <input class="input" id="kdsSearch" style="width:165px;padding:6px 10px;font-size:12px" placeholder="بحث # أو جوال..." />
+      <button class="btn btn-sm btn-outline" id="pauseBtn">⏸️ يستقبل الطلبات</button>
+      <button class="btn btn-sm btn-outline" id="soldOutBtn">🚫 نفاد الأصناف (86)</button>
+      <button class="btn btn-sm btn-warning" id="soundBtn">🔔 صوت</button>
+      <span class="tabular" id="clock" style="font-weight:800;font-size:14px"></span>
+    </div>
+  </header>
+
+  <main class="kds-cols" id="board"></main>
+
+  <script src="./assets/store.js"></script>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.getElementById('topBanner').style.display = 'none';
+    }
+    let soundEnabled = true;
+    let searchQ = '';
+
+    function fmtElapsed(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function render() {
+      const s = SabooqDemo.getState();
+      const en = s.lang === 'en';
+      document.documentElement.lang = en ? 'en' : 'ar';
+      document.documentElement.dir = en ? 'ltr' : 'rtl';
+      document.getElementById('kdsBrand').textContent = en ? s.tenant.nameEn : s.tenant.nameAr;
+      document.getElementById('kdsBranch').textContent = en ? 'Olaya Branch' : 'فرع العليا';
+      document.getElementById('liveLbl').textContent = en ? 'Live' : 'مباشر';
+      document.getElementById('pauseBtn').textContent = s.ordersPaused
+        ? (en ? '▶ Paused (Resume)' : '▶ متوقف (استئناف)')
+        : (en ? '⏸ Accepting Orders' : '⏸ يستقبل الطلبات');
+      document.getElementById('pauseBtn').className = s.ordersPaused ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-outline';
+      document.getElementById('soldOutBtn').textContent = en ? '🚫 86 / Sold Out' : '🚫 نفاد الأصناف (86)';
+      document.getElementById('soundBtn').textContent = soundEnabled ? (en ? '🔔 Sound On' : '🔔 الصوت مفعل') : (en ? '🔕 Muted' : '🔕 صامت');
+
+      const q = searchQ.trim().toLowerCase();
+      const active = s.orders.filter((o) => {
+        if (!['PAID', 'IN_PREPARATION', 'READY'].includes(o.status)) return false;
+        if (!q) return true;
+        return String(o.seq).includes(q) || (o.phone && o.phone.slice(-4).includes(q));
+      });
+
+      const cols = [
+        { key: 'PAID', title: en ? 'New' : 'جديدة', dot: '#0ea5e9', cls: 'st-paid' },
+        { key: 'IN_PREPARATION', title: en ? 'Preparing' : 'قيد التحضير', dot: '#f59e0b', cls: 'st-prep' },
+        { key: 'READY', title: en ? 'Ready' : 'جاهزة للاستلام', dot: '#1bc48b', cls: 'st-ready' }
+      ];
+
+      const now = Date.now();
+      document.getElementById('board').innerHTML = cols.map((col) => {
+        const list = active.filter((o) => o.status === col.key);
+        return `
+          <section class="kds-col">
+            <div class="col-head">
+              <span><span style="color:${col.dot}">●</span> ${col.title}</span>
+              <span class="badge badge-muted tabular">${list.length}</span>
+            </div>
+            ${list.map((o) => {
+              const elapsed = now - o.createdAt;
+              const lateCls = elapsed > 600000 ? 'critical' : elapsed > 360000 ? 'late' : '';
+              const nextBtn = col.key === 'PAID'
+                ? `<button class="btn btn-warning" style="flex:1" onclick="bump('${o.id}','IN_PREPARATION')">${en ? 'Start Prep' : 'ابدأ التحضير'}</button>`
+                : col.key === 'IN_PREPARATION'
+                  ? `<button class="btn btn-primary" style="flex:1" onclick="bump('${o.id}','READY')">${en ? 'Ready' : 'جاهز'}</button>`
+                  : `<button class="btn btn-primary" style="flex:1" onclick="bump('${o.id}','COMPLETED')">${en ? 'Complete' : 'تم التسليم'}</button>`;
+              return `
+                <article class="ticket ${col.cls}">
+                  <div class="ticket-body">
+                    <div class="ticket-top">
+                      <div>
+                        <div class="ticket-num tabular">#${o.seq}</div>
+                        <div style="font-size:12px;color:var(--muted-fg);margin-top:4px">
+                          ${o.orderType === 'DRIVE_THRU' ? `🚗 ${o.carDetails || (en ? 'Drive-thru' : 'سيارة')}` : o.orderType === 'DINE_IN' ? `🍽️ ${en ? 'Table' : 'طاولة'} ${o.tableNumber || '3'}` : `🛍️ ${en ? 'Takeaway' : 'سفري'}`}
+                          ${o.phone ? ` · 📞 ••${o.phone.slice(-4)}` : ''}
+                        </div>
+                      </div>
+                      <span class="timer-pill tabular ${lateCls}">⏱ ${fmtElapsed(elapsed)}</span>
+                    </div>
+                    <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px">
+                      ${o.items.map((it) => `
+                        <div style="display:flex;gap:8px;align-items:flex-start">
+                          <span class="qty-badge tabular">${it.qty}</span>
+                          <div>
+                            <div style="font-weight:800;font-size:14px">${en ? it.nameEn : it.nameAr}</div>
+                            ${(en ? it.modsEn : it.modsAr) ? `<div style="font-size:12px;color:var(--muted-fg)">${en ? it.modsEn : it.modsAr}</div>` : ''}
+                            ${it.note ? `<div class="badge badge-warning" style="margin-top:3px">📝 ${it.note}</div>` : ''}
+                          </div>
+                        </div>`).join('')}
+                      ${o.notes ? `<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);padding:6px 10px;border-radius:8px;font-size:12px;color:#fbbf24">📌 ${o.notes}</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="ticket-actions">
+                    ${nextBtn}
+                    ${col.key === 'READY' ? `<button class="btn btn-outline btn-sm" title="Recall" onclick="bump('${o.id}','IN_PREPARATION')">↩</button>` : ''}
+                    <button class="btn btn-outline btn-sm" title="Ticket preview" onclick="previewTicket('${o.id}')">🖨️</button>
+                    <button class="btn btn-danger btn-sm" title="Cancel" onclick="cancelOrder('${o.id}')">✕</button>
+                  </div>
+                </article>`;
+            }).join('')}
+          </section>`;
+      }).join('');
+    }
+
+    window.bump = (id, next) => SabooqDemo.updateOrderStatus(id, next);
+    window.cancelOrder = (id) => SabooqDemo.updateOrderStatus(id, 'CANCELLED');
+    window.previewTicket = (id) => {
+      const s = SabooqDemo.getState();
+      const o = s.orders.find((x) => x.id === id);
+      if (!o) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      wrap.innerHTML = `
+        <div class="modal-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <strong>🖨️ Thermal Ticket Preview (80mm)</strong>
+            <button class="btn btn-sm btn-ghost" id="closeT">✕</button>
+          </div>
+          <div class="thermal-paper" dir="rtl">
+            <div style="text-align:center;font-weight:900;font-size:16px">${s.tenant.nameAr}</div>
+            <div style="text-align:center">فرع العليا · VAT ${s.tenant.vatNumber}</div>
+            <div style="text-align:center;font-size:28px;font-weight:900;margin:8px 0;border-top:1px dashed #333;border-bottom:1px dashed #333;padding:4px">#${o.seq}</div>
+            ${o.items.map((it) => `<div>${it.qty}x ${it.nameAr} (${it.unitPrice * it.qty} SAR)</div>`).join('')}
+            <div style="border-top:1px dashed #333;margin-top:8px;padding-top:6px;font-weight:900">TOTAL: ${o.total.toFixed(2)} SAR (incl. 15% VAT)</div>
+          </div>
+        </div>`;
+      wrap.querySelector('#closeT').onclick = () => wrap.remove();
+      document.body.appendChild(wrap);
+    };
+
+    document.getElementById('pauseBtn').onclick = () => SabooqDemo.togglePause();
+    document.getElementById('soundBtn').onclick = () => { soundEnabled = !soundEnabled; if (soundEnabled) SabooqDemo.playChime(); render(); };
+    document.getElementById('kdsSearch').oninput = (e) => { searchQ = e.target.value; render(); };
+    document.getElementById('soldOutBtn').onclick = () => {
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-backdrop';
+      function draw86() {
+        const s = SabooqDemo.getState();
+        const en = s.lang === 'en';
+        wrap.innerHTML = `
+          <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <strong>🚫 ${en ? 'Mark Products Sold Out (86)' : 'تعليم المنتجات كـ نفد (86)'}</strong>
+              <button class="btn btn-sm btn-ghost" id="close86">✕</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${s.products.map((p) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px">
+                  <span>${en ? p.nameEn : p.nameAr}</span>
+                  <button class="btn btn-sm ${p.soldOut ? 'btn-danger' : 'btn-outline'}" data-id="${p.id}">${p.soldOut ? (en ? 'Sold Out' : 'نفد') : (en ? 'Available' : 'متاح')}</button>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        wrap.querySelector('#close86').onclick = () => wrap.remove();
+        wrap.querySelectorAll('[data-id]').forEach((b) => {
+          b.onclick = () => { SabooqDemo.toggleSoldOut(b.dataset.id); draw86(); };
+        });
+      }
+      draw86();
+      document.body.appendChild(wrap);
+    };
+    document.getElementById('resetBtn').onclick = () => SabooqDemo.reset();
+
+    SabooqDemo.subscribe((s, type, payload) => {
+      if (type === 'order:created' && soundEnabled) {
+        SabooqDemo.playChime();
+        SabooqDemo.showToast(s.lang === 'en' ? `New order #${payload?.seq}!` : `طلب جديد #${payload?.seq}!`);
+      }
+      render();
+    });
+
+    setInterval(() => {
+      document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      render();
+    }, 1000);
+    render();
+  </script>
+</body>
+</html>
